@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileForm } from "@/components/account/ProfileForm";
+import { getStaffRole } from "@/lib/orders/server";
 
 export const metadata: Metadata = {
   title: "마이페이지",
@@ -57,6 +58,8 @@ export default async function AccountPage() {
       ).data
     : null;
 
+  const staffRole = await getStaffRole(user?.id);
+
   const hasEmailPassword =
     user?.identities?.some((identity) => identity.provider === "email") ??
     user?.app_metadata.provider === "email";
@@ -86,6 +89,36 @@ export default async function AccountPage() {
             </Link>
           </div>
         </header>
+
+        {staffRole && (
+          <Link
+            href="/admin"
+            className="mb-3 flex items-center justify-between rounded-sm border border-[#0f3025] bg-[#0f3025] px-5 py-4 text-white sm:px-6"
+          >
+            <span>
+              <span className="block text-base font-medium">관리자 페이지</span>
+              <span className="mt-1 block text-sm text-white/70">
+                {staffRole === "admin" ? "관리자" : "직원"} 권한 · 주문·배송·취소 관리
+              </span>
+            </span>
+            <span aria-hidden>→</span>
+          </Link>
+        )}
+
+        {user && (
+          <Link
+            href="/account/orders"
+            className="mb-8 flex items-center justify-between rounded-sm border border-border bg-surface px-5 py-4 transition-colors hover:border-primary/50 sm:px-6"
+          >
+            <span>
+              <span className="block text-base font-medium text-primary">주문내역</span>
+              <span className="mt-1 block text-sm text-foreground/55">
+                주문·결제·배송 상태와 송장번호를 확인할 수 있습니다.
+              </span>
+            </span>
+            <span aria-hidden className="text-primary">→</span>
+          </Link>
+        )}
 
         {user ? (
           <ProfileForm

@@ -12,6 +12,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 1,
     },
+    {
+      url: `${SITE_CONFIG.url}/shipping-policy`,
+      lastModified,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
     ...COFFEE_BEANS.map((bean) => ({
       url: `${SITE_CONFIG.url}/coffee/${bean.slug}`,
       lastModified,

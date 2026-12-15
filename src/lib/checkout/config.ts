@@ -1,6 +1,11 @@
 import "server-only";
 
-import type { ShippingRules } from "@/lib/checkout/catalog";
+import type { ShippingRules } from "@/lib/checkout/shipping";
+import {
+  DEFAULT_FREE_SHIPPING_THRESHOLD_KRW,
+  DEFAULT_REMOTE_AREA_FEE_KRW,
+  DEFAULT_SHIPPING_FEE_KRW,
+} from "@/constants/policy";
 
 type PaymentMode = "test" | "live";
 
@@ -36,7 +41,7 @@ function parseNonNegativeInteger(name: string, defaultValue?: number) {
 
 function parseFreeShippingThreshold() {
   const value = process.env.FREE_SHIPPING_THRESHOLD_KRW;
-  if (value === undefined) return 50000;
+  if (value === undefined) return DEFAULT_FREE_SHIPPING_THRESHOLD_KRW;
   if (value === "NONE") return null;
   return parseNonNegativeInteger("FREE_SHIPPING_THRESHOLD_KRW");
 }
@@ -76,8 +81,12 @@ export function getCheckoutConfig(): CheckoutConfig {
     allowGuestCheckout: parseBoolean("ALLOW_GUEST_CHECKOUT", false),
     allowDeliveryMemo: parseBoolean("ALLOW_DELIVERY_MEMO", true),
     shippingRules: {
-      shippingFee: parseNonNegativeInteger("SHIPPING_FEE_KRW", 3000),
+      shippingFee: parseNonNegativeInteger("SHIPPING_FEE_KRW", DEFAULT_SHIPPING_FEE_KRW),
       freeShippingThreshold: parseFreeShippingThreshold(),
+      remoteAreaFee: parseNonNegativeInteger(
+        "REMOTE_AREA_SHIPPING_FEE_KRW",
+        DEFAULT_REMOTE_AREA_FEE_KRW,
+      ),
     },
     tossClientKey,
     tossSecretKey,
@@ -100,6 +109,20 @@ export function getCheckoutReadiness() {
   } catch {
     return { ready: false, config: null };
   }
+}
+
+/**
+ * 화면 표시용 배송 규칙. 결제 서버(buildCheckoutQuote)와 같은 설정을 사용하고,
+ * 결제 설정을 읽지 못하면 확정 정책 기본값을 사용한다.
+ */
+export function getDisplayShippingRules(): ShippingRules {
+  return (
+    getCheckoutReadiness().config?.shippingRules ?? {
+      shippingFee: DEFAULT_SHIPPING_FEE_KRW,
+      freeShippingThreshold: DEFAULT_FREE_SHIPPING_THRESHOLD_KRW,
+      remoteAreaFee: DEFAULT_REMOTE_AREA_FEE_KRW,
+    }
+  );
 }
 
 export function getPaymentBackendConfig() {

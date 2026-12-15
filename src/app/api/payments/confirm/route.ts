@@ -13,9 +13,9 @@ import {
   assertTossPaymentMatches,
   confirmTossPayment,
   getTossPayment,
-  TossApiError,
   type TossPayment,
 } from "@/lib/toss/server";
+import { syncPaymentAndNotify } from "@/lib/orders/notify";
 
 function readPaymentRequest(value: unknown) {
   if (!value || typeof value !== "object") {
@@ -40,28 +40,22 @@ function readPaymentRequest(value: unknown) {
   return { paymentKey, orderId, amount };
 }
 
-async function syncPayment(payment: TossPayment) {
-  const admin = getSupabaseAdminClient();
-  const { data, error } = await admin.rpc("sync_toss_payment", {
-    p_order_number: payment.orderId,
-    p_payment_key: payment.paymentKey,
-    p_amount: payment.totalAmount,
-    p_toss_status: payment.status,
-    p_method: payment.method,
-    p_approved_at: payment.approvedAt,
-    p_receipt_url: payment.receipt?.url ?? null,
-  });
-
-  if (error) throw new Error("Payment synchronization failed.");
-  return String(data ?? "payment_pending");
-}
-
-function successResponse(payment: TossPayment, orderStatus: string) {
+function paymentResponse(payment: TossPayment, orderStatus: string) {
+  if (["payment_pending", "pending", "confirming", "processing"].includes(orderStatus)) {
+    return processingResponse();
+  }
   return Response.json({
     status: orderStatus,
     orderId: payment.orderId,
     receiptUrl: payment.receipt?.url ?? null,
   });
+}
+
+function processingResponse() {
+  return Response.json(
+    { status: "processing", message: "결제 결과를 확인 중입니다. 다시 결제하지 말고 잠시 후 결과를 확인해 주세요." },
+    { status: 202 },
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -83,9 +77,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate credentials/live-mode guard before claiming (and mutating) an order.
+    const { tossSecretKey } = getPaymentBackendConfig();
     const admin = getSupabaseAdminClient();
     const { data: claimData, error: claimError } = await admin.rpc(
-      "claim_payment_confirmation",
+      "claim_payment_confirmation_v2",
       {
         p_order_number: paymentRequest.orderId,
         p_payment_key: paymentRequest.paymentKey,
@@ -97,6 +93,9 @@ export async function POST(request: NextRequest) {
     );
 
     if (claimError) {
+      if (["42501", "PGRST202"].includes(claimError.code ?? "")) {
+        return Response.json({ message: "결제 서버 설정 점검이 필요합니다." }, { status: 503 });
+      }
       return Response.json(
         { message: "주문과 결제 정보를 확인할 수 없습니다." },
         { status: 400 },
@@ -109,27 +108,22 @@ export async function POST(request: NextRequest) {
     } | null;
 
     if (claim?.state === "already_confirmed") {
-      const { tossSecretKey } = getPaymentBackendConfig();
-      const payment = await getTossPayment(
-        tossSecretKey,
-        paymentRequest.paymentKey,
-      );
-      assertTossPaymentMatches({ payment, ...paymentRequest });
-      return successResponse(payment, await syncPayment(payment));
+      try {
+        const payment = await getTossPayment(tossSecretKey, paymentRequest.paymentKey);
+        assertTossPaymentMatches({ payment, ...paymentRequest });
+        return paymentResponse(payment, await syncPaymentAndNotify(payment));
+      } catch {
+        return processingResponse();
+      }
     }
 
     if (claim?.state === "processing") {
-      return Response.json(
-        { status: "processing", message: "결제 승인 결과를 확인하고 있습니다." },
-        { status: 202 },
-      );
+      return processingResponse();
     }
 
     if (claim?.state !== "claimed" || !claim.idempotency_key) {
       throw new Error("Payment confirmation could not be claimed.");
     }
-
-    const { tossSecretKey } = getPaymentBackendConfig();
 
     try {
       const payment = await confirmTossPayment({
@@ -138,37 +132,19 @@ export async function POST(request: NextRequest) {
         idempotencyKey: claim.idempotency_key,
       });
       assertTossPaymentMatches({ payment, ...paymentRequest });
-      return successResponse(payment, await syncPayment(payment));
-    } catch (error) {
+      return paymentResponse(payment, await syncPaymentAndNotify(payment));
+    } catch {
       try {
         const payment = await getTossPayment(
           tossSecretKey,
           paymentRequest.paymentKey,
         );
         assertTossPaymentMatches({ payment, ...paymentRequest });
-        return successResponse(payment, await syncPayment(payment));
+        return paymentResponse(payment, await syncPaymentAndNotify(payment));
       } catch {
-        if (error instanceof TossApiError && error.status < 500) {
-          await admin.rpc("mark_payment_failure", {
-            p_order_number: paymentRequest.orderId,
-            p_payment_key: paymentRequest.paymentKey,
-            p_failure_code: error.code,
-            p_failure_message: error.message,
-          });
-
-          return Response.json(
-            {
-              code: error.code,
-              message: "결제 승인이 완료되지 않았습니다. 결제수단을 확인해 주세요.",
-            },
-            { status: 400 },
-          );
-        }
-
-        return Response.json(
-          { status: "processing", message: "결제 승인 결과를 다시 확인합니다." },
-          { status: 202 },
-        );
+        // A transport/4xx/DB error is not proof of payment failure. Only a
+        // verified provider response (ABORTED/EXPIRED) may persist a failure.
+        return processingResponse();
       }
     }
   } catch (error) {

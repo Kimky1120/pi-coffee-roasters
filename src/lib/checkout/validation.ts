@@ -1,3 +1,4 @@
+import { normalizePostalCode } from "@/lib/checkout/shipping";
 import type { CheckoutCustomer } from "@/types/checkout";
 
 export class InvalidCheckoutCustomerError extends Error {}
@@ -55,6 +56,16 @@ export function normalizeCheckoutCustomer(
     throw new InvalidCheckoutCustomerError("상세 주소를 확인해 주세요.");
   }
 
+  // 배송비(제주·도서산간) 판별을 위해 5자리 우편번호만 허용한다.
+  const postalCode = normalizePostalCode(
+    readText(record, "postalCode", "우편번호", 20),
+  );
+  if (!postalCode) {
+    throw new InvalidCheckoutCustomerError(
+      "우편번호 5자리를 정확히 입력해 주세요.",
+    );
+  }
+
   return {
     ordererName: readText(record, "ordererName", "주문자명", 50),
     ordererEmail,
@@ -67,7 +78,7 @@ export function normalizeCheckoutCustomer(
       readText(record, "recipientPhone", "수령인 연락처", 30),
       "수령인 연락처",
     ),
-    postalCode: readText(record, "postalCode", "우편번호", 20),
+    postalCode,
     addressLine1: readText(record, "addressLine1", "주소", 200),
     addressLine2,
     deliveryMemo: allowDeliveryMemo ? deliveryMemo : "",

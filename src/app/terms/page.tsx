@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/constants/site";
-import { PolicyPage, type PolicySection } from "@/components/legal/PolicyPage";
+import {
+  getPolicyBackLink,
+  PolicyPage,
+  type PolicySection,
+} from "@/components/legal/PolicyPage";
 
 export const metadata: Metadata = {
   title: "이용약관",
@@ -25,21 +29,24 @@ const SECTIONS: PolicySection[] = [
   {
     title: "3. 서비스 제공",
     paragraphs: [
-      "회사는 원두 및 매장 정보, 회원 정보 관리, 장바구니와 온라인 주문 서비스를 제공합니다. 온라인 주문과 결제는 준비가 완료된 기능부터 순차적으로 제공됩니다.",
+      "회사는 원두 및 매장 정보, 회원 정보 관리, 장바구니와 온라인 주문·결제 서비스를 제공합니다. 온라인 주문은 회원과 비회원 모두 이용할 수 있습니다.",
     ],
   },
   {
     title: "4. 주문·결제·배송",
     items: [
-      "상품 가격, 배송비, 무료배송 기준은 주문 화면에 표시된 내용을 따릅니다.",
+      "상품 가격, 배송비(제주·도서산간 추가 배송비 포함), 무료배송 기준은 주문 화면에 표시된 내용을 따릅니다.",
       "주문은 결제가 정상 승인된 때 성립하며, 품절이나 가격 오류 등 부득이한 사유가 있으면 고객에게 안내 후 취소 또는 환불할 수 있습니다.",
-      "배송 일정과 교환·반품 조건은 주문 시 고지되는 정책을 따릅니다.",
+      "배송 방법, 배송비, 출고 기간과 교환·반품 조건은 배송·교환·반품 안내(/shipping-policy)에 따릅니다.",
     ],
   },
   {
     title: "5. 청약철회와 환불",
     paragraphs: [
-      "교환·반품·환불은 관련 법령과 주문 시 안내된 정책에 따라 처리합니다. 식품의 특성상 개봉 또는 소비로 상품 가치가 현저히 감소한 경우에는 청약철회가 제한될 수 있습니다.",
+      "교환·반품·환불은 「전자상거래 등에서의 소비자보호에 관한 법률」 등 관련 법령과 배송·교환·반품 안내(/shipping-policy)에 따라 처리하며, 관련 법령이 소비자에게 더 유리한 경우 관련 법령이 우선합니다.",
+      "소비자는 상품 수령 후 7일 이내에 청약철회를 신청할 수 있습니다. 상품이 표시·광고 내용 또는 계약 내용과 다르게 제공된 경우에는 공급받은 날부터 3개월 이내, 그 사실을 안 날 또는 알 수 있었던 날부터 30일 이내에 청약철회할 수 있으며, 이 경우 반품 비용은 회사가 부담합니다.",
+      "소비자의 책임 있는 사유로 상품이 훼손되거나 사용 또는 일부 소비로 상품의 가치가 현저히 감소한 경우 등 관련 법령에서 정한 사유에 해당하면 청약철회가 제한될 수 있습니다. 다만 상품 내용을 확인하기 위한 포장 훼손만으로는 청약철회를 제한하지 않습니다.",
+      "환불은 반환된 상품을 수령한 날부터 3영업일 이내에 처리하며, 카드 결제는 카드사에 지체 없이 결제 취소를 요청합니다. 카드 결제 취소 후 실제 환급 반영 시점은 카드사에 따라 달라질 수 있습니다.",
     ],
   },
   {
@@ -57,12 +64,19 @@ const SECTIONS: PolicySection[] = [
   {
     title: "8. 문의",
     paragraphs: [
-      `이용약관 관련 문의: ${SITE_CONFIG.contact.email} · ${SITE_CONFIG.contact.phone}`,
+      `이용약관 관련 문의: ${SITE_CONFIG.contact.email} · 사업자 연락처 ${SITE_CONFIG.contact.phone}`,
+      `주문·교환·반품 문의: 고객센터 ${SITE_CONFIG.business.customerServicePhone}`,
     ],
   },
 ];
 
-export default function TermsPage() {
+export default async function TermsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const back = getPolicyBackLink((await searchParams).from);
+
   return (
     <PolicyPage
       eyebrow="TERMS OF SERVICE"
@@ -70,6 +84,8 @@ export default function TermsPage() {
       effectiveDate="2026. 08. 16."
       intro="파이커피로스터스 회원 서비스를 이용하기 전에 아래 내용을 확인해 주세요."
       sections={SECTIONS}
+      backHref={back.href}
+      backLabel={back.label}
     />
   );
 }

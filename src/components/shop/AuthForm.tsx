@@ -9,6 +9,11 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 type AuthMode = "login" | "signup";
 type SocialProvider = "kakao" | "naver";
 
+// 네이버 로그인은 검수 전까지 숨긴다. NEXT_PUBLIC_NAVER_LOGIN_ENABLED=true 로 다시 노출.
+// 기존 네이버 회원의 계정 관리·재인증 경로와 Supabase 설정은 그대로 유지된다.
+const NAVER_LOGIN_ENABLED =
+  process.env.NEXT_PUBLIC_NAVER_LOGIN_ENABLED === "true";
+
 const SAVED_EMAIL_KEY = "pi-coffee-saved-login-email";
 
 function getAuthErrorMessage(message: string): string {
@@ -321,6 +326,15 @@ export function AuthForm({
           </div>
         )}
 
+        {isLogin && (
+          <Link
+            href="/order-lookup"
+            className="-mt-1 block text-center text-xs text-foreground/60 underline-offset-4 transition-colors hover:text-primary hover:underline"
+          >
+            비회원 주문 조회
+          </Link>
+        )}
+
         {!isLogin && (
           <>
             <label className="flex flex-col gap-2 text-sm text-foreground/70">
@@ -458,7 +472,7 @@ export function AuthForm({
               />
               <label htmlFor="required-policy-agree" className="cursor-pointer">
                 <Link
-                  href="/terms"
+                  href="/terms?from=signup"
                   target="_blank"
                   className="font-medium text-primary underline underline-offset-4"
                 >
@@ -466,7 +480,7 @@ export function AuthForm({
                 </Link>{" "}
                 및{" "}
                 <Link
-                  href="/privacy"
+                  href="/privacy?from=signup"
                   target="_blank"
                   className="font-medium text-primary underline underline-offset-4"
                 >
@@ -529,19 +543,21 @@ export function AuthForm({
                   ? "카카오 연결 중..."
                   : "카카오 1초 로그인/회원가입"}
               </button>
-              <button
-                type="button"
-                onClick={() => handleSocialLogin("naver")}
-                disabled={socialLoading !== null}
-                className="relative flex h-13 items-center justify-center rounded-xl bg-[#03C75A] px-14 text-[15px] font-medium text-white transition-[filter,transform] hover:brightness-[0.97] active:translate-y-px disabled:cursor-wait disabled:opacity-60"
-              >
-                <span className="absolute left-5 flex h-6 w-6 items-center justify-center">
-                  <NaverSymbol />
-                </span>
-                {socialLoading === "naver"
-                  ? "네이버 연결 중..."
-                  : "네이버 간편 로그인/회원가입"}
-              </button>
+              {NAVER_LOGIN_ENABLED && (
+                <button
+                  type="button"
+                  onClick={() => handleSocialLogin("naver")}
+                  disabled={socialLoading !== null}
+                  className="relative flex h-13 items-center justify-center rounded-xl bg-[#03C75A] px-14 text-[15px] font-medium text-white transition-[filter,transform] hover:brightness-[0.97] active:translate-y-px disabled:cursor-wait disabled:opacity-60"
+                >
+                  <span className="absolute left-5 flex h-6 w-6 items-center justify-center">
+                    <NaverSymbol />
+                  </span>
+                  {socialLoading === "naver"
+                    ? "네이버 연결 중..."
+                    : "네이버 간편 로그인/회원가입"}
+                </button>
+              )}
             </div>
           </section>
         </>

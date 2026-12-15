@@ -25,6 +25,7 @@ import {
   getServerCartSnapshot,
   subscribeCart,
 } from "@/lib/cart";
+import { calculateShipping, normalizePostalCode } from "@/lib/checkout/shipping";
 import type {
   CheckoutCustomer,
   CheckoutOrderResponse,
@@ -177,6 +178,30 @@ export function CheckoutContent({
     };
   }, [quoteResponse, loading, cart.length]);
 
+  // 배송지 우편번호에 따라 배송비(제주·도서산간 추가 포함)와 결제 금액을 다시 계산한다.
+  // 서버 주문 생성(/api/checkout/orders)도 같은 함수로 금액을 계산한다.
+  const shipping = quoteResponse
+    ? calculateShipping(
+        quoteResponse.quote.subtotal,
+        quoteResponse.shippingRules,
+        customer.postalCode,
+      )
+    : null;
+  const payableAmount =
+    quoteResponse && shipping
+      ? quoteResponse.quote.subtotal + shipping.shippingFee
+      : null;
+  const postalCodeComplete = normalizePostalCode(customer.postalCode) !== null;
+
+  useEffect(() => {
+    const widgets = widgetsRef.current;
+    if (!widgetReady || !widgets || payableAmount === null) return;
+
+    widgets.setAmount({ currency: "KRW", value: payableAmount }).catch(() => {
+      setErrorMessage("결제 금액을 갱신하지 못했습니다. 화면을 새로고침해 주세요.");
+    });
+  }, [widgetReady, payableAmount]);
+
   function updateCustomer<K extends keyof CheckoutCustomer>(
     key: K,
     value: CheckoutCustomer[K],
@@ -223,6 +248,11 @@ export function CheckoutContent({
       return;
     }
 
+    if (!postalCodeComplete) {
+      setErrorMessage("배송비 확인을 위해 우편번호 5자리를 입력해 주세요.");
+      return;
+    }
+
     setSubmitting(true);
     setErrorMessage(null);
 
@@ -242,7 +272,7 @@ export function CheckoutContent({
         throw new Error(body.message ?? "주문을 준비하지 못했습니다.");
       }
 
-      if (body.amount !== quoteResponse.quote.totalAmount) {
+      if (body.amount !== payableAmount) {
         setErrorMessage(
           "주문 금액이 변경되었습니다. 화면을 새로고침한 뒤 다시 확인해 주세요.",
         );
@@ -420,6 +450,10 @@ export function CheckoutContent({
                 value={customer.postalCode}
                 onChange={(value) => updateCustomer("postalCode", value)}
                 autoComplete="shipping postal-code"
+                placeholder="5자리 숫자"
+                inputMode="numeric"
+                maxLength={7}
+                pattern="\d{3}-?\d{2}|\d{5}"
               />
               <div className="hidden sm:block" aria-hidden />
               <div className="sm:col-span-2">
@@ -504,11 +538,25 @@ export function CheckoutContent({
             ))}
           </div>
           <SummaryRow label="상품금액" value={quote.subtotal} />
-          <SummaryRow label="배송비" value={quote.shippingFee} />
+          <SummaryRow
+            label="배송비"
+            value={shipping?.baseShippingFee ?? quote.baseShippingFee}
+          />
+          {(shipping?.remoteAreaFee ?? 0) > 0 && (
+            <SummaryRow
+              label="제주·도서산간 추가 배송비"
+              value={shipping?.remoteAreaFee ?? 0}
+            />
+          )}
+          <p className="mt-3 text-xs leading-5 text-foreground/50">
+            {postalCodeComplete
+              ? "입력하신 우편번호 기준으로 배송비가 적용되었습니다."
+              : "우편번호를 입력하면 제주·도서산간 추가 배송비 여부가 반영됩니다."}
+          </p>
           <div className="mt-5 flex items-end justify-between border-t border-border pt-5">
             <span className="text-sm text-foreground/60">총 결제금액</span>
             <strong className="font-display text-3xl font-medium text-primary">
-              {formatPrice(quote.totalAmount)}
+              {formatPrice(payableAmount ?? quote.totalAmount)}
               <span className="ml-1 font-sans text-base font-normal">원</span>
             </strong>
           </div>
@@ -659,6 +707,9 @@ function CheckoutInput({
   placeholder,
   autoComplete,
   required = true,
+  inputMode,
+  maxLength,
+  pattern,
 }: {
   label: string;
   value: string;
@@ -667,6 +718,9 @@ function CheckoutInput({
   placeholder?: string;
   autoComplete?: string;
   required?: boolean;
+  inputMode?: "numeric" | "text";
+  maxLength?: number;
+  pattern?: string;
 }) {
   return (
     <label className="flex flex-col gap-2 text-sm text-foreground/70">
@@ -678,6 +732,9 @@ function CheckoutInput({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        inputMode={inputMode}
+        maxLength={maxLength}
+        pattern={pattern}
         className="h-12 rounded-sm border border-border bg-background px-4 text-base text-foreground outline-none transition-colors placeholder:text-foreground/30 focus:border-primary"
       />
     </label>

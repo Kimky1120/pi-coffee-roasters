@@ -10,6 +10,7 @@ export type TossPayment = {
   status: string;
   totalAmount: number;
   approvedAt: string | null;
+  secret?: string;
   receipt?: { url?: string | null } | null;
 };
 
@@ -71,6 +72,8 @@ export async function confirmTossPayment({
     },
     body: JSON.stringify({ paymentKey, orderId, amount }),
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+    redirect: "error",
   });
 
   return readTossResponse(response);
@@ -82,10 +85,71 @@ export async function getTossPayment(secretKey: string, paymentKey: string) {
     {
       headers: { Authorization: getAuthorization(secretKey) },
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+      redirect: "error",
     },
   );
 
   return readTossResponse(response);
+}
+
+/**
+ * Full cancel (no cancelAmount). The Idempotency-Key makes retries after a
+ * timeout safe: Toss replays the first response for 15 days.
+ */
+export async function cancelTossPayment({
+  secretKey,
+  paymentKey,
+  cancelReason,
+  idempotencyKey,
+}: {
+  secretKey: string;
+  paymentKey: string;
+  cancelReason: string;
+  idempotencyKey: string;
+}) {
+  const response = await fetch(
+    `${TOSS_API_BASE_URL}/payments/${encodeURIComponent(paymentKey)}/cancel`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: getAuthorization(secretKey),
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({ cancelReason: cancelReason.slice(0, 200) }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+      redirect: "error",
+    },
+  );
+  return readTossResponse(response);
+}
+
+export async function getTossPaymentByOrderId(secretKey: string, orderId: string) {
+  const response = await fetch(
+    `${TOSS_API_BASE_URL}/payments/orders/${encodeURIComponent(orderId)}`,
+    {
+      headers: { Authorization: getAuthorization(secretKey) },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+      redirect: "error",
+    },
+  );
+  return readTossResponse(response);
+}
+
+export function assertValidTossPayment(payment: TossPayment) {
+  if (
+    !payment || typeof payment !== "object" ||
+    typeof payment.paymentKey !== "string" || !payment.paymentKey || payment.paymentKey.length > 200 ||
+    typeof payment.orderId !== "string" || !/^[A-Za-z0-9_-]{6,64}$/.test(payment.orderId) ||
+    !Number.isSafeInteger(payment.totalAmount) || payment.totalAmount < 0 ||
+    payment.currency !== "KRW" ||
+    !["READY", "IN_PROGRESS", "WAITING_FOR_DEPOSIT", "DONE", "CANCELED", "PARTIAL_CANCELED", "ABORTED", "EXPIRED"].includes(payment.status)
+  ) {
+    throw new Error("Invalid Toss Payments response.");
+  }
 }
 
 export function assertTossPaymentMatches({
@@ -99,6 +163,7 @@ export function assertTossPaymentMatches({
   orderId: string;
   amount: number;
 }) {
+  assertValidTossPayment(payment);
   if (
     payment.paymentKey !== paymentKey ||
     payment.orderId !== orderId ||

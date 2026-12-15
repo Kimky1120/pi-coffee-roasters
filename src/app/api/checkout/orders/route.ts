@@ -66,15 +66,19 @@ export async function POST(request: Request) {
       body.customer,
       readiness.config.allowDeliveryMemo,
     );
+    // 배송지 우편번호로 제주·도서산간 추가 배송비까지 서버에서 다시 계산한다.
     const quote = buildCheckoutQuote(
       body.cart,
       readiness.config.shippingRules,
+      customer.postalCode,
     );
     const orderNumber = createOrderNumber();
     const lookup = createOrderLookupToken();
     const admin = getSupabaseAdminClient();
 
-    const { error } = await admin.rpc("create_checkout_order", {
+    // v2 also records whether the order was placed with Toss test keys.
+    const { error } = await admin.rpc("create_checkout_order_v2", {
+      p_is_test: readiness.config.paymentMode !== "live",
       p_order: {
         order_number: orderNumber,
         user_id: user?.id ?? "",

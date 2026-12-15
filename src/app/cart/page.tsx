@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { CartContent } from "@/components/shop/CartContent";
-import { getCheckoutReadiness } from "@/lib/checkout/config";
+import {
+  getCheckoutReadiness,
+  getDisplayShippingRules,
+} from "@/lib/checkout/config";
 
 export const metadata: Metadata = {
   title: "장바구니",
@@ -8,17 +11,15 @@ export const metadata: Metadata = {
 };
 
 export default function CartPage() {
-  const { ready, config } = getCheckoutReadiness();
-  const shippingRules = config?.shippingRules ?? {
-    shippingFee: 3_000,
-    freeShippingThreshold: 50_000,
-  };
+  const { ready } = getCheckoutReadiness();
+  const shippingRules = getDisplayShippingRules();
 
   return (
     <CartContent
       checkoutAvailable={ready}
       shippingFee={shippingRules.shippingFee}
       freeShippingThreshold={shippingRules.freeShippingThreshold}
+      remoteAreaFee={shippingRules.remoteAreaFee}
     />
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PaymentResultContent } from "@/components/shop/PaymentResultContent";
+import { getSessionUser } from "@/lib/orders/server";
 
 export const metadata: Metadata = {
   title: "결제 결과",
@@ -22,12 +23,14 @@ export default async function CheckoutSuccessPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
+  const user = await getSessionUser();
 
   return (
     <PaymentResultContent
       paymentKey={readSingle(params.paymentKey)}
       orderId={readSingle(params.orderId)}
       amount={readSingle(params.amount)}
+      isMember={Boolean(user)}
     />
   );
 }

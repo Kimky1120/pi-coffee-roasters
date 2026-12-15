@@ -7,28 +7,48 @@ export type PolicySection = {
   items?: string[];
 };
 
+const BACK_LINKS = {
+  signup: { href: "/signup", label: "회원가입으로 돌아가기" },
+  onboarding: { href: "/account/onboarding", label: "회원정보 입력으로 돌아가기" },
+  home: { href: "/", label: "홈으로 돌아가기" },
+} as const;
+
+/**
+ * 회원가입·간편가입 화면에서 연 경우(?from=signup|onboarding)에는 기존처럼 해당 화면으로,
+ * Footer 등 그 밖의 경로에서는 홈으로 돌아가는 링크를 반환한다.
+ */
+export function getPolicyBackLink(from: string | string[] | undefined) {
+  if (from === "signup") return BACK_LINKS.signup;
+  if (from === "onboarding") return BACK_LINKS.onboarding;
+  return BACK_LINKS.home;
+}
+
 export function PolicyPage({
   eyebrow,
   title,
   effectiveDate,
   intro,
   sections,
+  backHref = BACK_LINKS.home.href,
+  backLabel = BACK_LINKS.home.label,
 }: {
   eyebrow: string;
   title: string;
   effectiveDate: string;
   intro: string;
   sections: PolicySection[];
+  backHref?: string;
+  backLabel?: string;
 }) {
   return (
     <main className="min-h-screen flex-1 bg-background px-5 pb-24 pt-28 sm:px-8 sm:pb-32 sm:pt-36">
       <article className="mx-auto w-full max-w-3xl">
         <Link
-          href="/signup"
+          href={backHref}
           className="inline-flex items-center gap-2 text-sm text-foreground/55 transition-colors hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
-          회원가입으로 돌아가기
+          {backLabel}
         </Link>
 
         <header className="mt-10 border-b border-border pb-8">

@@ -40,6 +40,7 @@ export async function POST(request: Request) {
       allowDeliveryMemo: readiness.config.allowDeliveryMemo,
       paymentMode: readiness.config.paymentMode,
       clientKey: readiness.ready ? readiness.config.tossClientKey : null,
+      shippingRules: readiness.config.shippingRules,
       quote,
     };
 

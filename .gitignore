@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.local-audit/
 
 # next.js
 /.next/
@@ -42,3 +43,6 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# local Claude Code settings
+.claude/settings.local.json

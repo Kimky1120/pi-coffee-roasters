@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NAV_ITEMS } from "@/constants/nav";
 import { SITE_CONFIG } from "@/constants/site";
+import { SHIPPING_POLICY_PATH } from "@/constants/policy";
 import { FOOTER_CONTACT_CHANNELS } from "@/data/footer";
 import { FooterContent } from "./FooterContent";
 
@@ -32,18 +33,45 @@ export function Footer() {
               <dt className="font-medium text-foreground">사업자등록번호</dt>
               <dd>{SITE_CONFIG.business.registrationNumber}</dd>
             </div>
-            <div className="flex flex-wrap gap-x-2 sm:col-span-2">
-              <dt className="font-medium text-foreground">사업장 주소</dt>
-              <dd className="break-keep">{SITE_CONFIG.contact.address}</dd>
+            <div className="flex flex-wrap gap-x-2">
+              <dt className="font-medium text-foreground">통신판매업 신고번호</dt>
+              <dd>{SITE_CONFIG.business.mailOrderSalesNumber}</dd>
             </div>
             <div className="flex flex-wrap gap-x-2">
-              <dt className="font-medium text-foreground">전화번호</dt>
+              <dt className="font-medium text-foreground">
+                식품제조·가공업 영업등록번호
+              </dt>
+              <dd>{SITE_CONFIG.business.foodManufacturingRegistrationNumber}</dd>
+            </div>
+            <div className="flex flex-wrap gap-x-2">
+              <dt className="font-medium text-foreground">
+                식품접객업(일반음식점) 영업신고번호
+              </dt>
+              <dd>{SITE_CONFIG.business.foodBusinessReportNumber}</dd>
+            </div>
+            <div className="flex flex-wrap gap-x-2 sm:col-span-2">
+              <dt className="font-medium text-foreground">사업장 주소</dt>
+              <dd className="break-keep">{SITE_CONFIG.business.address}</dd>
+            </div>
+            <div className="flex flex-wrap gap-x-2">
+              <dt className="font-medium text-foreground">사업자 연락처</dt>
               <dd>
                 <a
                   href={`tel:${SITE_CONFIG.contact.phone}`}
                   className="underline-offset-4 hover:text-primary hover:underline"
                 >
                   {SITE_CONFIG.contact.phone}
+                </a>
+              </dd>
+            </div>
+            <div className="flex flex-wrap gap-x-2">
+              <dt className="font-medium text-foreground">고객센터·교환·반품 접수</dt>
+              <dd>
+                <a
+                  href={`tel:${SITE_CONFIG.business.customerServicePhone}`}
+                  className="underline-offset-4 hover:text-primary hover:underline"
+                >
+                  {SITE_CONFIG.business.customerServicePhone}
                 </a>
               </dd>
             </div>
@@ -54,6 +82,12 @@ export function Footer() {
             </Link>
             <Link href="/privacy" className="font-medium underline underline-offset-4 hover:text-primary">
               개인정보 처리방침
+            </Link>
+            <Link
+              href={SHIPPING_POLICY_PATH}
+              className="underline underline-offset-4 hover:text-primary"
+            >
+              배송·교환·반품 안내
             </Link>
           </nav>
         </section>

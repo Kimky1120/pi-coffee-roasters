@@ -173,7 +173,7 @@ export function SocialOnboardingForm({
           />
           <span>
             <Link
-              href="/terms"
+              href="/terms?from=onboarding"
               target="_blank"
               className="font-medium text-primary underline underline-offset-4"
             >
@@ -191,7 +191,7 @@ export function SocialOnboardingForm({
           />
           <span>
             <Link
-              href="/privacy"
+              href="/privacy?from=onboarding"
               target="_blank"
               className="font-medium text-primary underline underline-offset-4"
             >

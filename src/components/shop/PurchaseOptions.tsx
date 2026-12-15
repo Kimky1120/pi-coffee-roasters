@@ -13,6 +13,7 @@ import {
   type ProductWeight,
 } from "@/data/shop";
 import { addCartItem } from "@/lib/cart";
+import { SHIPPING_POLICY, SHIPPING_POLICY_PATH } from "@/constants/policy";
 import { PreparationNotice } from "./PreparationNotice";
 
 export function PurchaseOptions({
@@ -21,12 +22,14 @@ export function PurchaseOptions({
   productImage,
   shippingFee,
   freeShippingThreshold,
+  remoteAreaFee,
 }: {
   productName: string;
   productSlug: string;
   productImage: string;
   shippingFee: number;
   freeShippingThreshold: number | null;
+  remoteAreaFee: number;
 }) {
   const router = useRouter();
   const prices = PRODUCT_PRICES[productSlug];
@@ -173,6 +176,21 @@ export function PurchaseOptions({
                   {formatPrice(freeShippingThreshold)}원 이상 구매 시 무료배송
                 </span>
               )}
+              {remoteAreaFee > 0 && (
+                <span className="text-xs text-foreground/55">
+                  제주·도서산간 추가 배송비 {formatPrice(remoteAreaFee)}원
+                  (무료배송 주문 포함)
+                </span>
+              )}
+              <span className="text-xs text-foreground/55">
+                {SHIPPING_POLICY.dispatchPeriod} (주말·공휴일 제외)
+              </span>
+              <Link
+                href={SHIPPING_POLICY_PATH}
+                className="mt-1 text-xs text-primary underline underline-offset-4"
+              >
+                배송·교환·반품 안내
+              </Link>
             </div>
           </div>
 

@@ -11,13 +11,12 @@ import type {
   CheckoutQuoteItem,
 } from "@/types/checkout";
 
+import { calculateShipping, type ShippingRules } from "@/lib/checkout/shipping";
+
+export type { ShippingRules } from "@/lib/checkout/shipping";
+
 const MAX_CART_LINES = 50;
 const MAX_ITEM_QUANTITY = 10;
-
-export type ShippingRules = {
-  shippingFee: number;
-  freeShippingThreshold: number | null;
-};
 
 export class InvalidCartError extends Error {}
 
@@ -82,9 +81,14 @@ export function normalizeCheckoutCart(value: unknown): CheckoutCartItem[] {
   return Array.from(mergedItems.values());
 }
 
+/**
+ * @param postalCode 배송지 우편번호. 제주·도서산간 추가 배송비 판별에 사용하며,
+ *   배송지가 아직 없으면(장바구니·주문서 첫 조회) 생략한다.
+ */
 export function buildCheckoutQuote(
   value: unknown,
   shippingRules: ShippingRules,
+  postalCode?: string | null,
 ): CheckoutQuote {
   const cartItems = normalizeCheckoutCart(value);
   const items: CheckoutQuoteItem[] = cartItems.map((item) => {
@@ -110,17 +114,18 @@ export function buildCheckoutQuote(
     0,
   );
   const subtotal = items.reduce((total, item) => total + item.lineTotal, 0);
-  const qualifiesForFreeShipping =
-    shippingRules.freeShippingThreshold !== null &&
-    subtotal >= shippingRules.freeShippingThreshold;
-  const shippingFee = qualifiesForFreeShipping
-    ? 0
-    : shippingRules.shippingFee;
+  const { baseShippingFee, remoteAreaFee, shippingFee } = calculateShipping(
+    subtotal,
+    shippingRules,
+    postalCode,
+  );
 
   return {
     items,
     itemQuantity,
     subtotal,
+    baseShippingFee,
+    remoteAreaFee,
     shippingFee,
     totalAmount: subtotal + shippingFee,
   };

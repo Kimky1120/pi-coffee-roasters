@@ -22,10 +22,12 @@ export function CartContent({
   checkoutAvailable,
   shippingFee,
   freeShippingThreshold,
+  remoteAreaFee,
 }: {
   checkoutAvailable: boolean;
   shippingFee: number;
   freeShippingThreshold: number | null;
+  remoteAreaFee: number;
 }) {
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const items = useSyncExternalStore(
@@ -233,6 +235,14 @@ export function CartContent({
                 {amountUntilFreeShipping > 0
                   ? `무료배송까지 ${formatPrice(amountUntilFreeShipping)}원 남았어요.`
                   : "무료배송이 적용됐어요."}
+              </p>
+            )}
+
+            {remoteAreaFee > 0 && (
+              <p className="mt-3 text-center text-xs leading-6 text-foreground/50">
+                제주·도서산간 지역은 추가 배송비{" "}
+                {formatPrice(remoteAreaFee)}원이 주문서에서 배송지 입력 시
+                반영됩니다.
               </p>
             )}
 

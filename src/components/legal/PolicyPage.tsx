@@ -13,12 +13,14 @@ export function PolicyPage({
   effectiveDate,
   intro,
   sections,
+  notice,
 }: {
   eyebrow: string;
   title: string;
   effectiveDate: string;
   intro: string;
   sections: PolicySection[];
+  notice?: React.ReactNode;
 }) {
   return (
     <main className="min-h-screen flex-1 bg-background px-5 pb-24 pt-28 sm:px-8 sm:pb-32 sm:pt-36">
@@ -42,6 +44,7 @@ export function PolicyPage({
           <p className="mt-3 text-xs text-foreground/40">
             시행일 {effectiveDate}
           </p>
+          {notice}
         </header>
 
         <div className="mt-10 flex flex-col gap-10">

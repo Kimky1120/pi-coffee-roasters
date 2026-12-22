@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/constants/site";
+import Link from "next/link";
 import { PolicyPage, type PolicySection } from "@/components/legal/PolicyPage";
 
 export const metadata: Metadata = {
@@ -81,6 +82,52 @@ export default function PrivacyPage() {
       effectiveDate="2026. 08. 16."
       intro="파이커피로스터스는 필요한 정보만 수집하고 회원의 개인정보를 안전하게 관리합니다."
       sections={SECTIONS}
+      notice={<RevisionNotice />}
     />
+  );
+}
+
+function RevisionNotice() {
+  return (
+    <aside
+      aria-label="개인정보 처리방침 개정 안내"
+      className="mt-6 rounded-sm bg-primary/5 px-5 py-4 text-sm leading-7 text-foreground/70"
+    >
+      <p className="font-medium text-foreground">
+        개인정보 처리방침 개정 안내 (2026년 12월 23일 시행)
+      </p>
+      <p className="mt-1">
+        2026년 12월 23일부터 개정된 개인정보 처리방침이 시행됩니다. 시행일
+        전까지는 아래 현재 방침이 적용됩니다. 주요 변경 사항은 다음과 같습니다.
+      </p>
+      <ul className="mt-2 list-disc pl-5">
+        <li>
+          개인정보의 국외 이전 항목 신설: 이전받는 자(Supabase, Vercel,
+          Resend), 이전 국가, 항목, 시기·방법, 목적, 보유 기간, 거부 방법과 효과
+        </li>
+        <li>회원·주문 데이터베이스 저장 위치를 대한민국(서울 리전)으로 변경</li>
+        <li>
+          처리위탁에 Resend(안내 메일 발송)와 CJ대한통운(상품 배송) 추가
+        </li>
+        <li>
+          처리하는 개인정보 항목을 주문·배송·취소·환불·이메일 발송 기록과 비회원
+          주문 조회 기록까지 구체화
+        </li>
+        <li>
+          이메일 발송 기록(30일·1년)과 비회원 조회 제한 기록(24시간)의 보유
+          기간 신설
+        </li>
+        <li>네이버 간편 로그인 신규 이용 중단과 기존 회원 안내</li>
+        <li>
+          업체에 확인 중인 사항(일부 국외 처리 국가와 보존 기간)을 별도로 표시
+        </li>
+      </ul>
+      <Link
+        href="/privacy/revision-2026-12-23"
+        className="mt-3 inline-block font-medium underline underline-offset-4 hover:text-primary"
+      >
+        개정 개인정보 처리방침 전문 보기
+      </Link>
+    </aside>
   );
 }

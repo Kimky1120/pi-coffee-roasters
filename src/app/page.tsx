@@ -9,6 +9,7 @@ import { Contact } from "@/sections/contact/Contact";
 import { AuthNotice } from "@/components/shop/AuthNotice";
 import { HomeScrollReset } from "@/components/ui/HomeScrollReset";
 import { getWebSiteJsonLd } from "@/lib/seo/jsonld";
+import Link from "next/link";
 
 const AUTH_MESSAGES: Record<string, string> = {
   "check-email":
@@ -37,6 +38,14 @@ export default async function Home({
       <Wholesale />
       <Gallery />
       <Contact />
+      <p className="px-6 pb-10 text-center text-sm text-foreground/60">
+        <Link
+          href="/privacy"
+          className="underline underline-offset-4 hover:text-primary"
+        >
+          개인정보 처리방침 개정 안내 (2026년 12월 23일 시행)
+        </Link>
+      </p>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

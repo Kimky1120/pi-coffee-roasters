@@ -66,6 +66,7 @@ export function PaymentResultContent({
 }) {
   const [result, setResult] = useState<ResultState>(INITIAL_RESULT);
   const [exhausted, setExhausted] = useState(false);
+  const [isTestOrder, setIsTestOrder] = useState(false);
   const [checkNonce, setCheckNonce] = useState(0);
 
   useEffect(() => {
@@ -95,6 +96,7 @@ export function PaymentResultContent({
         if (signal.aborted) return;
         httpStatus = response.status;
         next = classifyPaymentResult(httpStatus, response.body);
+        setIsTestOrder(response.body.isTest === true);
       } catch {
         if (signal.aborted) return;
         setResult({
@@ -163,10 +165,15 @@ export function PaymentResultContent({
         ? "결제 확인이 지연되고 있습니다"
         : "결제 확인 중"
       : isPaid
-        ? "주문이 접수되었습니다"
+        ? isTestOrder
+          ? "테스트 주문이 접수되었습니다"
+          : "주문이 접수되었습니다"
         : isAwaitingDeposit
-          ? "주문 신청이 접수되었습니다"
+          ? isTestOrder
+            ? "테스트 주문 신청이 접수되었습니다"
+            : "주문 신청이 접수되었습니다"
           : "결제를 확인해 주세요";
+  const showTestNotice = result.type === "success" && isTestOrder;
 
   return (
     <main className="flex min-h-[calc(100vh-4rem)] flex-1 items-center justify-center bg-background px-6 py-28">
@@ -188,6 +195,12 @@ export function PaymentResultContent({
         >
           {result.message}
         </p>
+        {showTestNotice && (
+          <p className="mt-4 rounded-sm bg-primary/5 px-4 py-3 text-sm leading-6 text-foreground/70">
+            테스트 결제 환경에서 처리된 주문입니다. 실제 결제·출금과 상품 배송은
+            이루어지지 않습니다.
+          </p>
+        )}
         {orderId && (
           <p className="mt-3 text-xs text-foreground/45">주문번호 {orderId}</p>
         )}

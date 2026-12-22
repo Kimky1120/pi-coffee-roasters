@@ -40,7 +40,7 @@ function readPaymentRequest(value: unknown) {
   return { paymentKey, orderId, amount };
 }
 
-function paymentResponse(payment: TossPayment, orderStatus: string) {
+function paymentResponse(payment: TossPayment, orderStatus: string, isTest: boolean) {
   if (["payment_pending", "pending", "confirming", "processing"].includes(orderStatus)) {
     return processingResponse();
   }
@@ -48,6 +48,7 @@ function paymentResponse(payment: TossPayment, orderStatus: string) {
     status: orderStatus,
     orderId: payment.orderId,
     receiptUrl: payment.receipt?.url ?? null,
+    isTest,
   });
 }
 
@@ -78,7 +79,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate credentials/live-mode guard before claiming (and mutating) an order.
-    const { tossSecretKey } = getPaymentBackendConfig();
+    const { tossSecretKey, paymentMode } = getPaymentBackendConfig();
+    const isTest = paymentMode !== "live";
     const admin = getSupabaseAdminClient();
     const { data: claimData, error: claimError } = await admin.rpc(
       "claim_payment_confirmation_v2",
@@ -111,7 +113,7 @@ export async function POST(request: NextRequest) {
       try {
         const payment = await getTossPayment(tossSecretKey, paymentRequest.paymentKey);
         assertTossPaymentMatches({ payment, ...paymentRequest });
-        return paymentResponse(payment, await syncPaymentAndNotify(payment));
+        return paymentResponse(payment, await syncPaymentAndNotify(payment), isTest);
       } catch {
         return processingResponse();
       }
@@ -132,7 +134,7 @@ export async function POST(request: NextRequest) {
         idempotencyKey: claim.idempotency_key,
       });
       assertTossPaymentMatches({ payment, ...paymentRequest });
-      return paymentResponse(payment, await syncPaymentAndNotify(payment));
+      return paymentResponse(payment, await syncPaymentAndNotify(payment), isTest);
     } catch {
       try {
         const payment = await getTossPayment(
@@ -140,7 +142,7 @@ export async function POST(request: NextRequest) {
           paymentRequest.paymentKey,
         );
         assertTossPaymentMatches({ payment, ...paymentRequest });
-        return paymentResponse(payment, await syncPaymentAndNotify(payment));
+        return paymentResponse(payment, await syncPaymentAndNotify(payment), isTest);
       } catch {
         // A transport/4xx/DB error is not proof of payment failure. Only a
         // verified provider response (ABORTED/EXPIRED) may persist a failure.

@@ -392,6 +392,17 @@ export function CheckoutContent({
             </p>
           </header>
 
+          {quoteResponse.paymentMode === "test" && (
+            <PreparationNotice>
+              <strong className="font-medium text-foreground">
+                현재 테스트 결제 환경입니다.
+              </strong>{" "}
+              결제를 진행해도 실제 주문·결제·배송이 이루어지지 않으며, 금액이
+              출금되지 않습니다. 결제를 진행하면 입력한 정보로 테스트 주문 기록이
+              저장되므로, 실제 구매 목적으로 개인정보를 입력하지 마세요.
+            </PreparationNotice>
+          )}
+
           <CheckoutSection title="주문자 정보">
             <div className="grid gap-4 sm:grid-cols-2">
               <CheckoutInput
@@ -577,7 +588,8 @@ export function CheckoutContent({
 
           {quoteResponse.paymentMode === "test" && (
             <PreparationNotice className="mt-5">
-              테스트 결제 환경입니다. 실제 금액은 출금되지 않습니다.
+              테스트 결제 환경입니다. 실제 주문·결제가 이루어지지 않고 금액은
+              출금되지 않습니다.
             </PreparationNotice>
           )}
           {errorMessage && (

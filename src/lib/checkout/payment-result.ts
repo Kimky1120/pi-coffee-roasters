@@ -12,6 +12,7 @@ export type PaymentResultBody = {
   status?: string;
   message?: string;
   receiptUrl?: string | null;
+  isTest?: boolean;
 };
 
 const PROCESSING_STATUSES = new Set([

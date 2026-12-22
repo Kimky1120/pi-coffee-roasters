@@ -31,6 +31,7 @@ export function PolicyPage({
   sections,
   backHref = BACK_LINKS.home.href,
   backLabel = BACK_LINKS.home.label,
+  notice,
 }: {
   eyebrow: string;
   title: string;
@@ -39,6 +40,7 @@ export function PolicyPage({
   sections: PolicySection[];
   backHref?: string;
   backLabel?: string;
+  notice?: React.ReactNode;
 }) {
   return (
     <main className="min-h-screen flex-1 bg-background px-5 pb-24 pt-28 sm:px-8 sm:pb-32 sm:pt-36">
@@ -62,6 +64,7 @@ export function PolicyPage({
           <p className="mt-3 text-xs text-foreground/40">
             시행일 {effectiveDate}
           </p>
+          {notice}
         </header>
 
         <div className="mt-10 flex flex-col gap-10">

@@ -14,6 +14,10 @@ type SocialProvider = "kakao" | "naver";
 const NAVER_LOGIN_ENABLED =
   process.env.NEXT_PUBLIC_NAVER_LOGIN_ENABLED === "true";
 
+// 카카오 로그인 일시 중단: NEXT_PUBLIC_KAKAO_LOGIN_ENABLED=false. 기존 회원과 연결 정보는 유지된다.
+const KAKAO_LOGIN_ENABLED =
+  process.env.NEXT_PUBLIC_KAKAO_LOGIN_ENABLED !== "false";
+
 const SAVED_EMAIL_KEY = "pi-coffee-saved-login-email";
 
 function getAuthErrorMessage(message: string): string {
@@ -530,19 +534,26 @@ export function AuthForm({
 
           <section aria-label="간편 로그인 및 회원가입">
             <div className="grid gap-3">
-              <button
-                type="button"
-                onClick={() => handleSocialLogin("kakao")}
-                disabled={socialLoading !== null}
-                className="relative flex h-13 items-center justify-center rounded-xl bg-[#FEE500] px-14 text-[15px] font-medium text-[#191919] transition-[filter,transform] hover:brightness-[0.98] active:translate-y-px disabled:cursor-wait disabled:opacity-60"
-              >
-                <span className="absolute left-5 flex items-center justify-center">
-                  <KakaoSymbol />
-                </span>
-                {socialLoading === "kakao"
-                  ? "카카오 연결 중..."
-                  : "카카오 1초 로그인/회원가입"}
-              </button>
+              {KAKAO_LOGIN_ENABLED ? (
+                <button
+                  type="button"
+                  onClick={() => handleSocialLogin("kakao")}
+                  disabled={socialLoading !== null}
+                  className="relative flex h-13 items-center justify-center rounded-xl bg-[#FEE500] px-14 text-[15px] font-medium text-[#191919] transition-[filter,transform] hover:brightness-[0.98] active:translate-y-px disabled:cursor-wait disabled:opacity-60"
+                >
+                  <span className="absolute left-5 flex items-center justify-center">
+                    <KakaoSymbol />
+                  </span>
+                  {socialLoading === "kakao"
+                    ? "카카오 연결 중..."
+                    : "카카오 1초 로그인/회원가입"}
+                </button>
+              ) : (
+                <p className="text-center text-sm leading-relaxed text-foreground/60">
+                  카카오 로그인은 일시 중단되었습니다. 기존 회원 정보는 그대로
+                  유지됩니다.
+                </p>
+              )}
               {NAVER_LOGIN_ENABLED && (
                 <button
                   type="button"

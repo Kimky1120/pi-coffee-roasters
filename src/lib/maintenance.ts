@@ -12,6 +12,36 @@ export function isMaintenanceEnabled() {
   return value === "1" || value === "true";
 }
 
+/**
+ * Card-issuer review: the site is public, but only an operator holding the
+ * bypass cookie may order, pay or open the signup page.
+ */
+export function isReviewModeEnabled() {
+  return process.env.MAINTENANCE_MODE?.trim().toLowerCase() === "review";
+}
+
+const REVIEW_RESTRICTED_PAGES = new Set(["/checkout", "/signup"]);
+const REVIEW_RESTRICTED_PREFIXES = ["/api/checkout", "/api/payments"];
+
+/**
+ * /checkout/success and /checkout/fail stay open: the SameSite=Strict cookie is
+ * not sent on the redirect back from Toss. The confirm API they call is gated.
+ * /api/toss/webhook stays open and keeps verifying against the Toss API.
+ */
+export function isReviewRestrictedPath(pathname: string) {
+  let path = pathname;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    return true;
+  }
+  path = path.toLowerCase().replace(/\/{2,}/g, "/").replace(/\.rsc$/, "").replace(/(.)\/+$/, "$1");
+  return (
+    REVIEW_RESTRICTED_PAGES.has(path) ||
+    REVIEW_RESTRICTED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
+  );
+}
+
 /** Null when missing or too short: then nobody can bypass (fail closed). */
 export function getBypassSecret() {
   const secret = process.env.MAINTENANCE_BYPASS_SECRET?.trim() ?? "";
@@ -72,13 +102,36 @@ function escapeHtml(value: string) {
 }
 
 export function maintenancePageHtml(contact: { phone: string; email: string }) {
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>서비스 점검 중 | 파이커피로스터스</title></head>
+  return noticePageHtml(
+    contact,
+    "서비스 점검 중",
+    "서비스 점검 중입니다",
+    "더 안정적인 서비스를 위해 시스템을 점검하고 있습니다.<br>잠시 후 다시 방문해 주세요.",
+  );
+}
+
+export function reviewPageHtml(contact: { phone: string; email: string }) {
+  return noticePageHtml(
+    contact,
+    "온라인 주문 준비 중",
+    "온라인 주문을 준비하고 있습니다",
+    '온라인 주문과 신규 회원가입은 준비가 끝나는 대로 열겠습니다.<br><a href="/" style="color:#0f3025">홈으로 돌아가기</a>',
+  );
+}
+
+function noticePageHtml(
+  contact: { phone: string; email: string },
+  title: string,
+  heading: string,
+  bodyHtml: string,
+) {
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} | 파이커피로스터스</title></head>
 <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f3ef;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#1f1f1f">
 <main style="max-width:440px;margin:24px;background:#fff;border-radius:8px;overflow:hidden;text-align:center">
 <div style="background:#0f3025;color:#fff;padding:18px;font-weight:600;letter-spacing:.04em">PI COFFEE ROASTERS</div>
 <div style="padding:32px 28px;line-height:1.7">
-<h1 style="margin:0 0 12px;font-size:20px;color:#0f3025">서비스 점검 중입니다</h1>
-<p style="margin:0;font-size:15px">더 안정적인 서비스를 위해 시스템을 점검하고 있습니다.<br>잠시 후 다시 방문해 주세요.</p>
+<h1 style="margin:0 0 12px;font-size:20px;color:#0f3025">${heading}</h1>
+<p style="margin:0;font-size:15px">${bodyHtml}</p>
 <p style="margin:20px 0 0;font-size:13px;color:#6b6b6b">문의 ${escapeHtml(contact.phone)} · ${escapeHtml(contact.email)}</p>
 </div></main></body></html>`;
 }

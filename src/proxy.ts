@@ -5,6 +5,8 @@ import {
   createBypassToken,
   getBypassSecret,
   isMaintenanceEnabled,
+  isReviewModeEnabled,
+  isReviewRestrictedPath,
   isValidAccessKey,
   isValidBypassToken,
   MAINTENANCE_ACCESS_PATH,
@@ -12,6 +14,7 @@ import {
   MAINTENANCE_BYPASS_TTL_SECONDS,
   MAINTENANCE_EXIT_PATH,
   maintenancePageHtml,
+  reviewPageHtml,
 } from "@/lib/maintenance";
 import { updateSession } from "@/lib/supabase/proxy";
 
@@ -38,8 +41,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(destination, 308);
   }
 
-  if (isMaintenanceEnabled()) {
-    const blocked = await handleMaintenance(request);
+  const review = isReviewModeEnabled();
+  if (review || isMaintenanceEnabled()) {
+    const blocked = await handleMaintenance(request, review);
     if (blocked) return blocked;
   }
 
@@ -60,8 +64,12 @@ function html(body: string, status: number, extra: Record<string, string> = {}) 
  * verified operator may pass. While blocked, no Supabase session refresh runs,
  * so nothing is written through this deployment. Toss webhooks get 503 and are
  * re-sent by Toss (up to 7 times over about 3 days 19 hours).
+ * In review mode only ordering, payment and signup paths are blocked.
  */
-async function handleMaintenance(request: NextRequest): Promise<NextResponse | null> {
+async function handleMaintenance(
+  request: NextRequest,
+  review: boolean,
+): Promise<NextResponse | null> {
   const { pathname } = request.nextUrl;
   const secret = getBypassSecret();
   const secure = request.nextUrl.protocol === "https:";
@@ -91,17 +99,24 @@ async function handleMaintenance(request: NextRequest): Promise<NextResponse | n
     return response;
   }
 
+  if (review && !isReviewRestrictedPath(pathname)) return null;
+
   if (secret && (await isValidBypassToken(secret, request.cookies.get(MAINTENANCE_BYPASS_COOKIE)?.value))) {
     return null;
   }
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json(
-      { message: "서비스 점검 중입니다. 잠시 후 다시 시도해 주세요." },
+      {
+        message: review
+          ? "온라인 주문을 준비하고 있습니다."
+          : "서비스 점검 중입니다. 잠시 후 다시 시도해 주세요.",
+      },
       { status: 503, headers: { "Retry-After": "1800", ...NO_STORE } },
     );
   }
-  return html(maintenancePageHtml(SITE_CONFIG.contact), 503, { "Retry-After": "1800" });
+  const page = review ? reviewPageHtml : maintenancePageHtml;
+  return html(page(SITE_CONFIG.contact), 503, { "Retry-After": "1800" });
 }
 
 export const config = {
